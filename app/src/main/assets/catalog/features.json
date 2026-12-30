@@ -46,7 +46,7 @@
       "rebootRequired": true,
       "risk": "LOW",
       "requireKeyExists": true,
-      "note": "Present as null/0 on PD2445F_EX. SystemUI may ignore on Tier 3 builds — verify after reboot."
+      "note": "Verified on PD2445F_EX_A_16.1.20.1.W30: value=1 persists after reboot. Visual effect depends on Tier 3 SystemUI."
     },
     {
       "id": "motion_blur_state",
@@ -62,7 +62,7 @@
       "rebootRequired": true,
       "risk": "LOW",
       "requireKeyExists": true,
-      "note": "Experimental OriginOS flag. Test for smooth frames and revert if stutter appears."
+      "note": "Verified on PD2445F_EX_A_16.1.20.1.W30: value=1 persists after reboot."
     },
     {
       "id": "enter_exit_app_realtime_blur",
@@ -78,7 +78,7 @@
       "rebootRequired": true,
       "risk": "LOW",
       "requireKeyExists": true,
-      "note": "Present in OriginOS 6 settings. Reboot recommended to check whether SystemUI honors it."
+      "note": "Verified on PD2445F_EX_A_16.1.20.1.W30: value=1 persists after reboot."
     },
     {
       "id": "launcher_widget_blur",
@@ -94,7 +94,7 @@
       "rebootRequired": true,
       "risk": "LOW",
       "requireKeyExists": true,
-      "note": "Set to 0 by default on iQOO Z10x (PD2445F_EX)."
+      "note": "Verified on PD2445F_EX_A_16.1.20.1.W30: OS resets this key back to 0 after reboot on Tier 3 builds."
     },
     {
       "id": "lockscreen_glass_clock",
@@ -127,7 +127,7 @@
       "rebootRequired": true,
       "risk": "LOW",
       "requireKeyExists": true,
-      "note": "Found disabled (0) on PD2445F_EX_A_16.1.20.1.W30."
+      "note": "Verified on PD2445F_EX_A_16.1.20.1.W30: persists (1) after reboot."
     },
     {
       "id": "predictive_back_anim",
@@ -158,7 +158,7 @@
       "rebootRequired": false,
       "risk": "LOW",
       "requireKeyExists": true,
-      "note": "Works with support_tether_island_for_wifi=1 when present in your build."
+      "note": "Verified on PD2445F_EX_A_16.1.20.1.W30: persists (1) after reboot alongside support_tether_island_for_wifi=1."
     },
     {
       "id": "island_music_card",
@@ -174,7 +174,7 @@
       "rebootRequired": false,
       "risk": "LOW",
       "requireKeyExists": true,
-      "note": "Disabled (0) by default on PD2445F_EX."
+      "note": "Verified on PD2445F_EX_A_16.1.20.1.W30: persists (1) after reboot."
     },
     {
       "id": "superx_smartshot",
@@ -190,7 +190,7 @@
       "rebootRequired": false,
       "risk": "LOW",
       "requireKeyExists": true,
-      "note": "Discovered disabled alongside other enabled SuperX capsules."
+      "note": "Verified on PD2445F_EX_A_16.1.20.1.W30: persists (1) after reboot alongside other SuperX capsules."
     },
     {
       "id": "force_multi_window",

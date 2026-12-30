@@ -1,0 +1,4 @@
+-keep class com.shibmagit.origintoggle.core.shizuku.ShellService { *; }
+-keep class com.shibmagit.origintoggle.IShellService** { *; }
+-keep class rikka.shizuku.** { *; }
+-keepattributes *Annotation*, Signature

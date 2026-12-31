@@ -44,6 +44,7 @@ import com.shibmagit.origintoggle.core.designsystem.StyledChip
 import com.shibmagit.origintoggle.core.designsystem.StyledSwitch
 import com.shibmagit.origintoggle.core.model.AnimationPreset
 import com.shibmagit.origintoggle.core.model.CapabilityStatus
+import com.shibmagit.origintoggle.core.model.ClockStudioConfig
 import com.shibmagit.origintoggle.core.model.FeatureKind
 import com.shibmagit.origintoggle.core.model.FeatureState
 import com.shibmagit.origintoggle.core.model.UiStyle
@@ -61,15 +62,19 @@ private enum class FilterOption(val label: String) {
 fun TweaksScreen(
     features: List<FeatureState>,
     canWrite: Boolean,
+    hasClockBackup: Boolean,
     animationScale: String,
     onToggleFeature: (FeatureState, Boolean) -> Unit,
     onRevertFeature: (FeatureState) -> Unit,
-    onApplyAnimationPreset: (AnimationPreset) -> Unit
+    onApplyAnimationPreset: (AnimationPreset) -> Unit,
+    onApplyClockStudio: (ClockStudioConfig) -> Unit,
+    onRestoreClockStudio: () -> Unit
 ) {
     val t = LocalStyleTokens.current
     var query by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf(FilterOption.ALL) }
     var selectedFeature by remember { mutableStateOf<FeatureState?>(null) }
+    var showClockStudio by remember { mutableStateOf(false) }
 
     val filtered = remember(features, query, filter) {
         features.filter { f ->
@@ -140,8 +145,35 @@ fun TweaksScreen(
             }
         }
 
-        // Animation scale preset card
+        // Featured Verified Lock Screen Liquid-Glass Clock Studio
         if (filter == FilterOption.ALL && query.isBlank()) {
+            item {
+                StyledCard(tinted = true, onClick = { showClockStudio = true }) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Liquid-Glass Clock Studio",
+                                color = t.textPrimary,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = t.displayFont
+                            )
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                text = "Switch s7 / s8 / s9 layouts, opacity slider & dual glass colors — keeps Depth safe.",
+                                color = t.textSecondary,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp
+                            )
+                        }
+                        StyledBadge(text = "Verified", color = t.success)
+                    }
+                }
+            }
             item {
                 StyledCard {
                     SectionHeader(title = "Animation Scale", trailing = "${animationScale}x")
@@ -174,6 +206,16 @@ fun TweaksScreen(
                 )
             }
         }
+    }
+
+    if (showClockStudio) {
+        LockClockStudioSheet(
+            canWrite = canWrite,
+            hasClockBackup = hasClockBackup,
+            onApply = onApplyClockStudio,
+            onRestore = onRestoreClockStudio,
+            onDismiss = { showClockStudio = false }
+        )
     }
 
     selectedFeature?.let { feature ->
@@ -318,6 +360,9 @@ private fun FeatureRowCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     StyledBadge(text = state.status.label, color = statusColor(state.status))
+                    if (state.definition.verifiedOnZ10x) {
+                        StyledBadge(text = "Verified", color = t.success)
+                    }
                     if (state.definition.rebootRequired) {
                         StyledBadge(text = "Reboot", color = t.textMuted)
                     }

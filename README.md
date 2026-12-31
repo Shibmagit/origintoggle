@@ -2,7 +2,7 @@
 
 A polished, **no-root, Shizuku-powered** Android app that probes your phone first, shows honest capability badges, and safely toggles hidden OriginOS & universal Android features — with exact backups, reboot-persistence verification, and **4 full switchable UI styles**.
 
-> **Status:** Early test build (CI artifact only). **No public GitHub Release** will be published until real-device testing on `PD2445F_EX_A_16.1.20.1.W30` (iQOO Z10x 5G) and polish checks are complete.
+> **Status:** `v0.2.0-beta.1` test build (CI artifact only). **No public GitHub Release** will be published until real-device APK testing on `PD2445F_EX_A_16.1.20.1.W30` (iQOO Z10x 5G) is complete.
 
 ## 4 Built-In UI Styles
 Switch live in the **Style Studio** tab (plus Light / Dark / System & Pure AMOLED Black):
@@ -12,7 +12,9 @@ Switch live in the **Style Studio** tab (plus Light / Dark / System & Pure AMOLE
 - **Nothing OS** — stark monochrome, dotted canvas grid, crisp `1 dp` wireframe borders & signature red indicator dot
 
 ## Features
-- **Probe-First Capability Badges:** `Ready`, `Experimental`, `Active`, `Locked` (e.g., LCD vs. AMOLED AOD, read-only `ro.system.vivo.tierlevel`).
+- **Liquid-Glass Clock Studio (Screenshot-Verified on `PD2445F_EX`):** switch `s7-4x4` (wide serif), `s8-2x5` (vertical stacked sans), and `s9-2x5` (alt), adjust live `#AARRGGBB` opacity (`20%–100%`), pick separate hour/minute glass colors, and preserve `front_type` & `wallpaper_apply_info_lock` so AI Depth stays safe.
+- **Typed `content insert` Engine:** writes integer flags with `value:i:` so SystemUI observers (like `clock_seconds`, verified live!) respond immediately, with optional `am force-stop` package reload.
+- **Probe-First Capability Badges:** `Ready`, `Experimental`, `Active`, `Verified`, `Locked` (e.g., LCD vs. AMOLED AOD, read-only `ro.system.vivo.tierlevel`).
 - **Declarative Multi-Phone Catalog:** `app/src/main/assets/catalog/features.json` scales across Vivo/iQOO & general Android 12–16 devices.
 - **Dynamic SuperX Discovery:** auto-discovers `superx_notification_*` keys present in your build.
 - **Guarded Lock Screen Glass Patcher:** safely patches `time_view.glass` inside `lock_screen_theme_id_os` with full JSON backup.

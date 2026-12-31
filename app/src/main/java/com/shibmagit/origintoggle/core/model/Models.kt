@@ -82,7 +82,63 @@ data class FeatureDefinition(
     val lcdBlocked: Boolean = false,
     val readOnlyProp: Boolean = false,
     val note: String = "",
-    val dynamic: Boolean = false
+    val dynamic: Boolean = false,
+    val valueType: String = "string",
+    val reloadPackage: String? = null,
+    val verifiedOnZ10x: Boolean = false
+)
+
+enum class ClockLayoutPreset(
+    val styleId: String,
+    val label: String,
+    val fontId: String,
+    val fontPath: String,
+    val align: Int,
+    val colCount: Int,
+    val rowCount: Int,
+    val unfoldStartCol: Int,
+    val stacked: Boolean
+) {
+    S7_WIDE(
+        styleId = "s7-4x4",
+        label = "Wide Serif",
+        fontId = "7",
+        fontPath = "/system/fonts/vivoSansClockHASerifVF.ttf",
+        align = 2,
+        colCount = 4,
+        rowCount = 4,
+        unfoldStartCol = 2,
+        stacked = false
+    ),
+    S8_STACKED(
+        styleId = "s8-2x5",
+        label = "Stacked Sans",
+        fontId = "6",
+        fontPath = "/system/fonts/vivoSansClockHAVF.ttf",
+        align = 0,
+        colCount = 2,
+        rowCount = 5,
+        unfoldStartCol = 0,
+        stacked = true
+    ),
+    S9_STACKED(
+        styleId = "s9-2x5",
+        label = "Stacked Alt",
+        fontId = "6",
+        fontPath = "/system/fonts/vivoSansClockHAVF.ttf",
+        align = 0,
+        colCount = 2,
+        rowCount = 5,
+        unfoldStartCol = 0,
+        stacked = true
+    )
+}
+
+data class ClockStudioConfig(
+    val layout: ClockLayoutPreset = ClockLayoutPreset.S8_STACKED,
+    val opacityPercent: Int = 53,
+    val mainColorHex: String = "FFFFFF",
+    val subColorHex: String = "FFDCB8"
 )
 
 data class FeatureState(

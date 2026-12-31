@@ -2,6 +2,39 @@
   "version": 1,
   "features": [
     {
+      "id": "clock_seconds",
+      "title": "Status Bar Clock Seconds",
+      "description": "Show live ticking seconds next to the status bar clock via typed content insert.",
+      "category": "UNIVERSAL",
+      "namespace": "secure",
+      "key": "clock_seconds",
+      "onValue": "1",
+      "offValue": "0",
+      "valueType": "int",
+      "originOnly": false,
+      "experimental": false,
+      "rebootRequired": false,
+      "risk": "LOW",
+      "verifiedOnZ10x": true,
+      "note": "Screenshot-verified working instantly on iQOO Z10x (PD2445F_EX_A_16.1.20.1.W30) using typed integer insert."
+    },
+    {
+      "id": "show_rotation_suggestions",
+      "title": "Disable Corner Rotate Button",
+      "description": "Hide the floating auto-rotate suggestion button when tilting your phone.",
+      "category": "UNIVERSAL",
+      "namespace": "secure",
+      "key": "show_rotation_suggestions",
+      "onValue": "0",
+      "offValue": "1",
+      "valueType": "int",
+      "originOnly": false,
+      "experimental": false,
+      "rebootRequired": false,
+      "risk": "LOW",
+      "note": "Standard Android secure flag. ON = hides the corner rotate popup."
+    },
+    {
       "id": "window_blurs",
       "title": "System Window Blurs",
       "description": "Allow real-time Gaussian blur behind notification shade, panels, and system dialogs.",
@@ -15,7 +48,7 @@
       "rebootRequired": false,
       "risk": "LOW",
       "requireSfBlur": true,
-      "note": "Standard Android 12+ flag. Only effective when SurfaceFlinger reports background blur support."
+      "note": "Standard Android 12+ flag. Already enabled (0) on PD2445F_EX; Control Center blur is stock."
     },
     {
       "id": "reduce_transparency",
@@ -35,18 +68,20 @@
     {
       "id": "realtime_blur_state",
       "title": "Realtime Blur Engine",
-      "description": "Test Vivo's realtime blur flag for frosted transitions on Tier 3 OriginOS devices.",
+      "description": "Vivo's realtime blur flag (note: stock Control Center blur is already active on PD2445F_EX).",
       "category": "BLUR_GLASS",
       "namespace": "system",
       "key": "realtime_blur_state",
       "onValue": "1",
       "offValue": "0",
+      "valueType": "int",
       "originOnly": true,
       "experimental": true,
       "rebootRequired": true,
       "risk": "LOW",
       "requireKeyExists": true,
-      "note": "Verified on PD2445F_EX_A_16.1.20.1.W30: value=1 persists after reboot. Visual effect depends on Tier 3 SystemUI."
+      "reloadPackage": "com.android.systemui",
+      "note": "PD2445F_EX A/B tested over same wallpaper: value persists (1), no extra visual difference vs 0 on Tier 3."
     },
     {
       "id": "motion_blur_state",
@@ -57,12 +92,13 @@
       "key": "motion_blur_state",
       "onValue": "1",
       "offValue": "0",
+      "valueType": "int",
       "originOnly": true,
       "experimental": true,
       "rebootRequired": true,
       "risk": "LOW",
       "requireKeyExists": true,
-      "note": "Verified on PD2445F_EX_A_16.1.20.1.W30: value=1 persists after reboot."
+      "note": "PD2445F_EX tested: value persists (1) after reboot; no obvious visual change on Tier 3."
     },
     {
       "id": "enter_exit_app_realtime_blur",
@@ -73,12 +109,13 @@
       "key": "enter_exit_app_realtime_blur_state",
       "onValue": "1",
       "offValue": "0",
+      "valueType": "int",
       "originOnly": true,
       "experimental": true,
       "rebootRequired": true,
       "risk": "LOW",
       "requireKeyExists": true,
-      "note": "Verified on PD2445F_EX_A_16.1.20.1.W30: value=1 persists after reboot."
+      "note": "PD2445F_EX tested: value persists (1) after reboot; no obvious visual change on Tier 3."
     },
     {
       "id": "launcher_widget_blur",
@@ -89,17 +126,37 @@
       "key": "launcher_widget_support_blur",
       "onValue": "1",
       "offValue": "0",
+      "valueType": "int",
       "originOnly": true,
       "experimental": true,
       "rebootRequired": true,
       "risk": "LOW",
       "requireKeyExists": true,
-      "note": "Verified on PD2445F_EX_A_16.1.20.1.W30: OS resets this key back to 0 after reboot on Tier 3 builds."
+      "reloadPackage": "com.android.launcher3",
+      "note": "PD2445F_EX tested: OS resets to 0 after reboot; opaque dark widgets unaffected."
+    },
+    {
+      "id": "launcher_folder_blur_style",
+      "title": "Folder Blur Style (Alt 1 vs 3)",
+      "description": "Switch OriginOS launcher_folder_blur_style between alt (1) and stock (3).",
+      "category": "BLUR_GLASS",
+      "namespace": "secure",
+      "key": "launcher_folder_blur_style",
+      "onValue": "1",
+      "offValue": "3",
+      "valueType": "int",
+      "originOnly": true,
+      "experimental": true,
+      "rebootRequired": false,
+      "risk": "LOW",
+      "requireKeyExists": true,
+      "reloadPackage": "com.android.launcher3",
+      "note": "Opened folders render smooth frosted blur; dock pill remains flat translucent on Tier 3."
     },
     {
       "id": "lockscreen_glass_clock",
-      "title": "Lock Screen Glass Clock",
-      "description": "Safely patch the \"glass\" flag inside lock_screen_theme_id_os with preview and rollback.",
+      "title": "Lock Screen Glass Flag",
+      "description": "Toggle the numeric \"glass\" field inside lock_screen_theme_id_os (pair with Clock Studio for visible transparency!).",
       "category": "BLUR_GLASS",
       "namespace": "secure",
       "key": "lock_screen_theme_id_os",
@@ -111,7 +168,7 @@
       "rebootRequired": false,
       "risk": "MEDIUM",
       "requireKeyExists": true,
-      "note": "Edits only the numeric glass field after validating JSON structure. Full JSON backup is saved first."
+      "note": "PD2445F_EX tested: glass=1 alone has no effect; use Liquid-Glass Clock Studio above for verified #AARRGGBB transparency."
     },
     {
       "id": "unlock_enter_launcher_anim",
@@ -122,27 +179,29 @@
       "key": "unlock_enter_launcher_animation",
       "onValue": "1",
       "offValue": "0",
+      "valueType": "int",
       "originOnly": true,
       "experimental": false,
       "rebootRequired": true,
       "risk": "LOW",
       "requireKeyExists": true,
-      "note": "Verified on PD2445F_EX_A_16.1.20.1.W30: persists (1) after reboot."
+      "note": "PD2445F_EX tested: persists (1) after reboot."
     },
     {
       "id": "predictive_back_anim",
       "title": "Predictive Back Animation",
-      "description": "Enable Android predictive back gesture previews before navigating away.",
+      "description": "Enable Android predictive back gesture previews in apps that support it.",
       "category": "MOTION",
       "namespace": "global",
       "key": "enable_back_animation",
       "onValue": "1",
       "offValue": "0",
+      "valueType": "int",
       "originOnly": false,
       "experimental": false,
       "rebootRequired": false,
       "risk": "LOW",
-      "note": "Works cleanly across Android 14–16 apps supporting predictive back."
+      "note": "PD2445F_EX tested: persists (1) after reboot. Only animates inside predictive-back apps."
     },
     {
       "id": "island_hotspot",
@@ -153,12 +212,13 @@
       "key": "vivo_island_show_hotspot",
       "onValue": "1",
       "offValue": "0",
+      "valueType": "int",
       "originOnly": true,
       "experimental": false,
       "rebootRequired": false,
       "risk": "LOW",
       "requireKeyExists": true,
-      "note": "Verified on PD2445F_EX_A_16.1.20.1.W30: persists (1) after reboot alongside support_tether_island_for_wifi=1."
+      "note": "PD2445F_EX tested: persists (1) after reboot. Turn Hotspot ON to see the pill."
     },
     {
       "id": "island_music_card",
@@ -169,12 +229,13 @@
       "key": "island_music_card_show",
       "onValue": "1",
       "offValue": "0",
+      "valueType": "int",
       "originOnly": true,
       "experimental": true,
       "rebootRequired": false,
       "risk": "LOW",
       "requireKeyExists": true,
-      "note": "Verified on PD2445F_EX_A_16.1.20.1.W30: persists (1) after reboot."
+      "note": "PD2445F_EX tested: persists (1) after reboot."
     },
     {
       "id": "superx_smartshot",
@@ -185,12 +246,13 @@
       "key": "superx_notification_com_vivo_smartshot",
       "onValue": "1",
       "offValue": "0",
+      "valueType": "int",
       "originOnly": true,
       "experimental": false,
       "rebootRequired": false,
       "risk": "LOW",
       "requireKeyExists": true,
-      "note": "Verified on PD2445F_EX_A_16.1.20.1.W30: persists (1) after reboot alongside other SuperX capsules."
+      "note": "PD2445F_EX tested: persists (1) after reboot."
     },
     {
       "id": "force_multi_window",
@@ -201,11 +263,12 @@
       "key": "enable_non_resizable_multi_window",
       "onValue": "1",
       "offValue": "0",
+      "valueType": "int",
       "originOnly": false,
       "experimental": false,
       "rebootRequired": false,
       "risk": "LOW",
-      "note": "Universal Android flag. Very handy for multitasking on large screens."
+      "note": "PD2445F_EX tested: persists (1) after reboot. Universal Android flag."
     },
     {
       "id": "three_finger_switch",
@@ -216,12 +279,13 @@
       "key": "vivo_three_fingers_switching_enabled",
       "onValue": "1",
       "offValue": "0",
+      "valueType": "int",
       "originOnly": true,
       "experimental": true,
       "rebootRequired": false,
       "risk": "LOW",
       "requireKeyExists": true,
-      "note": "May also require launcher/gesture settings support."
+      "note": "PD2445F_EX tested: persists (1) after reboot."
     },
     {
       "id": "themed_icons",
@@ -232,11 +296,12 @@
       "key": "themed_icon_enabled",
       "onValue": "1",
       "offValue": "0",
+      "valueType": "int",
       "originOnly": false,
       "experimental": true,
       "rebootRequired": false,
       "risk": "LOW",
-      "note": "Pairs with Material You dynamic color palettes."
+      "note": "PD2445F_EX tested: persists (1) after reboot."
     },
     {
       "id": "vivo_ai_caption",
@@ -247,6 +312,7 @@
       "key": "vivo_ai_caption_enable",
       "onValue": "1",
       "offValue": "0",
+      "valueType": "int",
       "originOnly": true,
       "experimental": true,
       "rebootRequired": false,
@@ -278,6 +344,7 @@
       "key": "gestural_extra_wide_back",
       "onValue": "1",
       "offValue": "0",
+      "valueType": "int",
       "originOnly": false,
       "experimental": false,
       "rebootRequired": false,
@@ -293,6 +360,7 @@
       "key": "status_bar_show_battery_percent",
       "onValue": "1",
       "offValue": "0",
+      "valueType": "int",
       "originOnly": false,
       "experimental": false,
       "rebootRequired": false,

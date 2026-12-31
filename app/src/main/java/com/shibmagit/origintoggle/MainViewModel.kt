@@ -10,6 +10,7 @@ import com.shibmagit.origintoggle.core.catalog.JsonPatcher
 import com.shibmagit.origintoggle.core.catalog.ProbeSnapshot
 import com.shibmagit.origintoggle.core.model.AnimationPreset
 import com.shibmagit.origintoggle.core.model.BackupEntry
+import com.shibmagit.origintoggle.core.model.ClockStudioConfig
 import com.shibmagit.origintoggle.core.model.DeviceProfile
 import com.shibmagit.origintoggle.core.model.FeatureKind
 import com.shibmagit.origintoggle.core.model.FeatureState
@@ -194,13 +195,70 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 )
             )
 
-            val ok = shizuku.putSetting(def.namespace, def.key, targetValue)
+            val ok = if (def.valueType == "int" && def.kind == FeatureKind.SETTING) {
+                val intVal = targetValue.toIntOrNull()
+                if (intVal != null) {
+                    shizuku.putTypedIntSetting(def.namespace, def.key, intVal)
+                } else {
+                    shizuku.putSetting(def.namespace, def.key, targetValue)
+                }
+            } else {
+                shizuku.putSetting(def.namespace, def.key, targetValue)
+            }
             if (ok) {
                 updateLocalSnapshot(def.namespace, def.key, targetValue)
+                def.reloadPackage?.let { pkg -> shizuku.reloadPackage(pkg) }
                 val suffix = if (def.rebootRequired) " (reboot to verify)" else ""
                 _messages.tryEmit("${def.title}: ${if (enable) "ON" else "OFF"}$suffix")
             } else {
                 _messages.tryEmit("Failed writing ${def.namespace}.${def.key}")
+            }
+        }
+    }
+
+    fun applyClockStudio(config: ClockStudioConfig) {
+        if (!shizuku.isConnected) {
+            _messages.tryEmit("Shizuku is not connected.")
+            return
+        }
+        viewModelScope.launch {
+            val rawBefore = shizuku.getSetting("secure", "lock_screen_theme_id_os")
+            val result = JsonPatcher.applyClockStudioConfig(rawBefore, config)
+            if (result.isFailure) {
+                _messages.tryEmit("Clock Studio failed: ${result.exceptionOrNull()?.message}")
+                return@launch
+            }
+            val patched = result.getOrThrow()
+            vaultRepo.recordBackupIfAbsentAndUpdateTarget(
+                BackupEntry(
+                    featureId = "lockscreen_clock_studio",
+                    title = "Lock Screen Glass Clock (${config.layout.styleId})",
+                    namespace = "secure",
+                    key = "lock_screen_theme_id_os",
+                    previousValue = rawBefore,
+                    targetValue = patched,
+                    timestampMs = System.currentTimeMillis(),
+                    rebootRequired = false,
+                    kind = FeatureKind.SETTING
+                )
+            )
+            val ok = shizuku.putSetting("secure", "lock_screen_theme_id_os", patched)
+            if (ok) {
+                updateLocalSnapshot("secure", "lock_screen_theme_id_os", patched)
+                _messages.tryEmit("Applied ${config.layout.label} (${config.opacityPercent}% glass). Lock screen to preview!")
+            } else {
+                _messages.tryEmit("Failed writing lock_screen_theme_id_os")
+            }
+        }
+    }
+
+    fun restoreClockStudio() {
+        viewModelScope.launch {
+            val entry = vaultRepo.getBackupsOnce().firstOrNull { it.featureId == "lockscreen_clock_studio" }
+            if (entry != null) {
+                revertBackup(entry)
+            } else {
+                _messages.tryEmit("No Clock Studio backup found yet.")
             }
         }
     }

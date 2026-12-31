@@ -123,10 +123,13 @@ private fun OriginToggleRoot(vm: MainViewModel = viewModel()) {
                             NavTab.TWEAKS -> TweaksScreen(
                                 features = state.features,
                                 canWrite = canWrite,
+                                hasClockBackup = state.vaultItems.any { it.entry.featureId == "lockscreen_clock_studio" },
                                 animationScale = state.profile.animationScale,
                                 onToggleFeature = { f, on -> tick(); vm.toggleFeature(f, on) },
                                 onRevertFeature = { f -> tick(); vm.revertFeature(f) },
-                                onApplyAnimationPreset = { p -> tick(); vm.applyAnimationPreset(p) }
+                                onApplyAnimationPreset = { p -> tick(); vm.applyAnimationPreset(p) },
+                                onApplyClockStudio = { c -> tick(); vm.applyClockStudio(c) },
+                                onRestoreClockStudio = { tick(); vm.restoreClockStudio() }
                             )
                             NavTab.INSPECTOR -> InspectorScreen(
                                 profile = state.profile,

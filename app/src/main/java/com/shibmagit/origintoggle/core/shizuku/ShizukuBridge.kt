@@ -164,6 +164,25 @@ class ShizukuBridge(private val context: Context) {
         return !out.startsWith("ERROR:") && !out.startsWith("Exception")
     }
 
+    /**
+     * Uses Android's typed content provider insert so OEM ContentObservers
+     * (like SystemUI clock_seconds) react immediately to integer flags.
+     */
+    suspend fun putTypedIntSetting(namespace: String, key: String, value: Int): Boolean {
+        if (!isConnected) return false
+        val uri = "content://settings/$namespace"
+        val out = exec(
+            "content insert --uri ${shellEscape(uri)} --bind name:s:${shellEscape(key)} --bind value:i:$value"
+        )
+        return !out.startsWith("ERROR:") && !out.startsWith("Exception")
+    }
+
+    suspend fun reloadPackage(packageName: String): Boolean {
+        if (!isConnected || packageName.isBlank()) return false
+        val out = exec("am force-stop ${shellEscape(packageName)}")
+        return !out.startsWith("ERROR:")
+    }
+
     suspend fun deleteSetting(namespace: String, key: String): Boolean {
         if (!isConnected) return false
         val out = exec("settings delete ${shellEscape(namespace)} ${shellEscape(key)}")

@@ -1,35 +1,55 @@
 # OriginToggle
 
-A polished, **no-root, Shizuku-powered** Android app that probes your phone first, shows honest capability badges, and safely toggles hidden OriginOS & universal Android features — with exact backups, reboot-persistence verification, and **4 full switchable UI styles**.
+A **no-root, Shizuku-powered** Android feature unlocker and tweak lab for Vivo/iQOO OriginOS and Android 12–16 devices.
 
-> **Status:** `v0.2.0-beta.1` test build (CI artifact only). **No public GitHub Release** will be published until real-device APK testing on `PD2445F_EX_A_16.1.20.1.W30` (iQOO Z10x 5G) is complete.
+Instead of blindly writing hardcoded keys that break or reset across models, **OriginToggle probes your phone first**, exposes honest capability badges (`Ready`, `Experimental`, `Active`, `Verified`, `Locked`), snapshots exact original values before every write, and verifies after reboot which tweaks your firmware actually keeps.
 
-## 4 Built-In UI Styles
-Switch live in the **Style Studio** tab (plus Light / Dark / System & Pure AMOLED Black):
-- **Material 3** — expressive tonal depth & Android dynamic colors
-- **OriginOS** — layered frosted glass surfaces, specular borders & elastic spring motion
-- **Pixel OS** — calm pastel rhythm, spacious rounded pills & crisp hierarchy
-- **Nothing OS** — stark monochrome, dotted canvas grid, crisp `1 dp` wireframe borders & signature red indicator dot
+> **Status:** `v0.3.0-beta.1` (CI test artifact only). No public GitHub Release will be published until real-device testing and final polish are complete.
 
-## Features
-- **Liquid-Glass Clock Studio (Screenshot-Verified on `PD2445F_EX`):** switch `s7-4x4` (wide serif), `s8-2x5` (vertical stacked sans), and `s9-2x5` (alt), adjust live `#AARRGGBB` opacity (`20%–100%`), pick separate hour/minute glass colors, and preserve `front_type` & `wallpaper_apply_info_lock` so AI Depth stays safe.
-- **Typed `content insert` Engine:** writes integer flags with `value:i:` so SystemUI observers (like `clock_seconds`, verified live!) respond immediately, with optional `am force-stop` package reload.
-- **Probe-First Capability Badges:** `Ready`, `Experimental`, `Active`, `Verified`, `Locked` (e.g., LCD vs. AMOLED AOD, read-only `ro.system.vivo.tierlevel`).
-- **Declarative Multi-Phone Catalog:** `app/src/main/assets/catalog/features.json` scales across Vivo/iQOO & general Android 12–16 devices.
-- **Dynamic SuperX Discovery:** auto-discovers `superx_notification_*` keys present in your build.
-- **Guarded Lock Screen Glass Patcher:** safely patches `time_view.glass` inside `lock_screen_theme_id_os` with full JSON backup.
-- **Live Inspector:** RMS 60 Hz throttle detector (`vivo_rms_active_request_reason`), supported Hz modes, SurfaceFlinger blur, bypass charging & 4D game vibration checks.
-- **Safety Vault:** automatic exact pre-write backups (`UNSET` keys deleted on revert), **Reboot-Persistence Verifier** (`Stuck` / `Pending reboot` / `Reset by OS`), 1-tap **Panic Revert All**, and **privacy-redacted report export**.
+## What You Can Do
+
+### Verified Tweaks on `iQOO Z10x 5G` (`PD2445F_EX_A_16.1.20.1.W30`, OriginOS 6 / Android 16)
+- **Liquid-Glass Lock Screen Clock Studio:** switch between built-in OriginOS layouts (`s7-4x4` wide serif, `s8-2x5` vertical stacked sans, `s9-2x5` alt), adjust live `#AARRGGBB` glass opacity (`20%–100%`), and pick separate hour/minute translucent colors — while leaving `front_type` and `wallpaper_apply_info_lock` untouched so AI Depth stays safe.
+- **Status Bar Clock Seconds:** enables live ticking seconds using typed integer `content insert --bind value:i:1`.
+- **Corner Rotate Button Toggle:** hides the floating auto-rotate suggestion button (`show_rotation_suggestions=0`).
+- **Force Multi-Window & Floating Windows:** enables split-screen/floating windows for non-resizable apps (`enable_non_resizable_multi_window=1`).
+- **Origin Island & SuperX Capsules:** toggles Hotspot Island, Music Card, Smartshot capsule, and **auto-discovers** every `superx_notification_*` key present in your ROM.
+- **Animation Scale Presets:** instant `Fluid (1.0x)`, `Snappy (0.5x)`, or `Instant (0.0x)` transitions.
+- **Silent Writes:** never force-stops `SystemUI` or `Launcher` during toggles, so live wallpapers stay intact.
+
+### Honest Tested Findings (`PD2445F_EX_A_16.1.20.1.W30`, Tier 3)
+| Key / Feature | Observed Result |
+|---|---|
+| `lock_screen_theme_id_os` (`#AARRGGBB`, `s8-2x5` / `s7-4x4`) | **Visually verified** — real translucent glass clock & stacked layout |
+| `secure.clock_seconds=1` (typed `i`) | **Visually verified** — ticks live immediately |
+| `system.realtime_blur_state` | Sticks as `1`, no extra visual change (Control Center blur is already stock) |
+| `secure.launcher_widget_support_blur` | OS resets to `0` after reboot; opaque dark widgets unchanged |
+| `secure.launcher_folder_blur_style` | Opened folders render frosted blur; dock pill stays flat translucent on Tier 3 |
+| `doze_always_on` (on TFT LCD) & `ro.system.vivo.tierlevel` | **Locked** (hardware / read-only `ro.*` partition) |
+
+### Diagnostics & Safety Vault
+- **Inspector:** live Vivo **RMS 60 Hz throttle detector** (`vivo_rms_active_request_reason`), supported display refresh modes (`60 / 90 / 120 Hz`), SurfaceFlinger blur, bypass charging, 4D game vibration, and panel-type checks.
+- **Exact Stock Backups:** stores prior value (or `UNSET`, deleting keys on revert) before every write.
+- **Reboot-Persistence Verifier:** marks applied changes as `Pending reboot`, `Stuck`, or `Reset by OS`.
+- **1-Tap Revert Single / Panic Revert All.**
+- **Privacy-Safe Export:** automatically redacts account, UUID, `pushservice.*`, and biometric identifiers from shareable reports.
+- **Multi-Device Catalog:** declarative `app/src/main/assets/catalog/features.json` scales across Vivo/iQOO and general Android devices.
+
+### Appearance (Optional)
+Includes 4 switchable themes (`OriginOS`, `Material 3`, `Pixel OS`, `Nothing OS`), Light/Dark/System modes, Pure AMOLED Black, and haptic feedback.
 
 ## Tech Stack
 - **Kotlin** + **Jetpack Compose** + **Gradle (Kotlin DSL)**
 - **Shizuku API** (`13.1.5`) with typed AIDL `UserService` (`UID 2000`)
 - **DataStore Preferences**, **Kotlinx Serialization**, **Coroutines & Flow**
 
-## Build With No PC (GitHub Actions)
-1. Open the **Actions** tab → **Build Debug APK (No Release)**.
-2. Download the **`OriginToggle-debug-apk`** artifact from the latest green run.
-3. Install on your phone, start **Shizuku** via Wireless Debugging, open OriginToggle, tap **Grant**, then **Probe**.
+## Install (No PC Required)
+1. Open the **Actions** tab → latest green **Build Debug APK (No Release)** run.
+2. Download the **`OriginToggle-debug-apk`** artifact, unzip, and install `app-debug.apk`.
+3. Start **Shizuku** via Wireless Debugging, open **OriginToggle**, tap **Shizuku / Grant**, then probe.
 
 ## Disclaimer
-Non-root settings changes only; read-only `ro.*` properties (like `ro.system.vivo.tierlevel`) cannot be modified without root. Always review items tagged `Experimental` or `Medium`.
+Non-root settings changes only. Read-only `ro.*` properties (such as `ro.system.vivo.tierlevel`) and hardware-locked features cannot be bypassed without root/unlocked bootloader. Always review toggles tagged `Experimental` or `Medium`.
+
+## License
+[MIT](LICENSE)

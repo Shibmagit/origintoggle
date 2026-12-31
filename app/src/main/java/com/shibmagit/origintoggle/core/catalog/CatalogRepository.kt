@@ -74,15 +74,17 @@ object CatalogScorer {
 
     fun buildDeviceProfile(snapshot: ProbeSnapshot): DeviceProfile {
         val p = snapshot.props
-        val brand = p["ro.product.brand"].orEmpty().ifBlank { Build.BRAND }
+        val brand = p["ro.product.brand"].orEmpty().ifBlank { Build.BRAND.orEmpty().ifBlank { "Android" } }
         val model = p["ro.vivo.product.release.name"]
             ?: p["ro.product.model"]
-            ?: Build.MODEL
-        val deviceName = p["ro.product.model.bbk"] ?: p["ro.product.device"] ?: Build.DEVICE
-        val buildDisplay = p["ro.build.display.id"] ?: Build.DISPLAY
+            ?: Build.MODEL.orEmpty().ifBlank { "Unknown Device" }
+        val deviceName = p["ro.product.model.bbk"] ?: p["ro.product.device"] ?: Build.DEVICE.orEmpty()
+        val buildDisplay = p["ro.build.display.id"] ?: Build.DISPLAY.orEmpty()
+        val androidVer = p["ro.build.version.release"] ?: Build.VERSION.RELEASE.orEmpty()
+        val securityPatch = p["ro.build.version.security_patch"] ?: Build.VERSION.SECURITY_PATCH.orEmpty()
         val osDisplay = p["ro.iqoo.os.build.display.id"]
             ?: p["ro.vivo.os.build.display.id"]
-            ?: "Android ${Build.VERSION.RELEASE}"
+            ?: "Android $androidVer".trim()
         val isOriginOs = osDisplay.contains("OriginOS", ignoreCase = true) ||
             p.keys.any { it.startsWith("ro.vivo.os") }
         val panelType = p["persist.vivo.phone.panel_type"].orEmpty().ifBlank { "Unknown" }
@@ -105,8 +107,8 @@ object CatalogScorer {
             deviceName = deviceName,
             buildDisplay = buildDisplay,
             osDisplay = osDisplay,
-            androidVersion = p["ro.build.version.release"] ?: Build.VERSION.RELEASE,
-            securityPatch = p["ro.build.version.security_patch"] ?: Build.VERSION.SECURITY_PATCH,
+            androidVersion = androidVer,
+            securityPatch = securityPatch,
             isOriginOs = isOriginOs,
             tierLevel = tier,
             panelType = panelType.uppercase(),

@@ -23,16 +23,21 @@ import com.shibmagit.origintoggle.core.shizuku.ShizukuBridge
 import com.shibmagit.origintoggle.core.vault.UserPrefs
 import com.shibmagit.origintoggle.core.vault.VaultLogic
 import com.shibmagit.origintoggle.core.vault.VaultRepository
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+
+data class ToastMessage(
+    val id: Long,
+    val text: String,
+    val isError: Boolean = false
+)
 
 data class MainUiState(
     val shizukuState: ShizukuState = ShizukuState.Checking,
@@ -40,7 +45,8 @@ data class MainUiState(
     val features: List<FeatureState> = emptyList(),
     val vaultItems: List<VaultItem> = emptyList(),
     val prefs: UserPrefs = UserPrefs(),
-    val isProbing: Boolean = false
+    val isProbing: Boolean = false,
+    val activeToast: ToastMessage? = null
 )
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
@@ -53,17 +59,30 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _snapshot = MutableStateFlow(ProbeSnapshot())
     private val _isProbing = MutableStateFlow(false)
     private val _rebootSeen = MutableStateFlow(false)
+    private val _activeToast = MutableStateFlow<ToastMessage?>(null)
+    private var toastJob: Job? = null
 
-    private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 8)
-    val messages: SharedFlow<String> = _messages.asSharedFlow()
+    private fun showToast(text: String, isError: Boolean = false, durationMs: Long = 2400L) {
+        toastJob?.cancel()
+        val msg = ToastMessage(id = System.nanoTime(), text = text, isError = isError)
+        _activeToast.value = msg
+        toastJob = viewModelScope.launch {
+            delay(durationMs)
+            if (_activeToast.value?.id == msg.id) {
+                _activeToast.value = null
+            }
+        }
+    }
+
+    fun dismissToast() {
+        toastJob?.cancel()
+        _activeToast.value = null
+    }
 
     val uiState: StateFlow<MainUiState> = combine(
-        shizuku.state,
-        _snapshot,
-        vaultRepo.backups,
-        vaultRepo.prefs,
-        _isProbing
-    ) { shizukuState, snapshot, backups, prefs, probing ->
+        combine(shizuku.state, _snapshot, vaultRepo.backups) { s, snap, b -> Triple(s, snap, b) },
+        combine(vaultRepo.prefs, _isProbing, _activeToast) { p, prob, toast -> Triple(p, prob, toast) }
+    ) { (shizukuState, snapshot, backups), (prefs, probing, toast) ->
         val profile = CatalogScorer.buildDeviceProfile(snapshot)
         val dynamicSuperX = CatalogScorer.discoverDynamicSuperX(baseDefinitions, snapshot)
         val allDefs = baseDefinitions + dynamicSuperX
@@ -89,7 +108,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             features = features,
             vaultItems = vaultItems,
             prefs = prefs,
-            isProbing = probing
+            isProbing = probing,
+            activeToast = toast
         )
     }.stateIn(
         scope = viewModelScope,
@@ -131,7 +151,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun probeDevice() {
         if (!shizuku.isConnected) {
-            _messages.tryEmit("Start Shizuku first to probe live device flags.")
+            showToast("Start Shizuku first to probe device flags.", isError = true)
             return
         }
         viewModelScope.launch {
@@ -157,13 +177,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 displayDump = disp
             )
             _isProbing.value = false
-            _messages.tryEmit("Probed ${props.size} props & ${sys.size + sec.size + glb.size} settings.")
+            showToast("Probed ${props.size} props · ${sys.size + sec.size + glb.size} settings")
         }
     }
 
-    fun toggleFeature(state: FeatureState, enable: Boolean) {
+    fun toggleFeature(state: FeatureState, enable: Boolean, silent: Boolean = false) {
         if (!shizuku.isConnected) {
-            _messages.tryEmit("Shizuku is not connected.")
+            if (!silent) showToast("Shizuku is not connected.", isError = true)
             return
         }
         viewModelScope.launch {
@@ -173,7 +193,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val targetValue = if (def.kind == FeatureKind.JSON_GLASS_PATCH) {
                 val result = JsonPatcher.patchGlass(rawBefore, enable)
                 if (result.isFailure) {
-                    _messages.tryEmit("Glass patch skipped: ${result.exceptionOrNull()?.message}")
+                    if (!silent) showToast("Glass patch skipped: ${result.exceptionOrNull()?.message}", isError = true)
                     return@launch
                 }
                 result.getOrThrow().patchedJson
@@ -207,24 +227,26 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             if (ok) {
                 updateLocalSnapshot(def.namespace, def.key, targetValue)
-                val suffix = if (def.rebootRequired) " (reboot to apply)" else ""
-                _messages.tryEmit("${def.title}: ${if (enable) "ON" else "OFF"}$suffix")
-            } else {
-                _messages.tryEmit("Failed writing ${def.namespace}.${def.key}")
+                if (!silent) {
+                    val suffix = if (def.rebootRequired) " · reboot to verify" else ""
+                    showToast("${def.title}: ${if (enable) "ON" else "OFF"}$suffix")
+                }
+            } else if (!silent) {
+                showToast("Failed writing ${def.namespace}.${def.key}", isError = true)
             }
         }
     }
 
     fun applyClockStudio(config: ClockStudioConfig) {
         if (!shizuku.isConnected) {
-            _messages.tryEmit("Shizuku is not connected.")
+            showToast("Shizuku is not connected.", isError = true)
             return
         }
         viewModelScope.launch {
             val rawBefore = shizuku.getSetting("secure", "lock_screen_theme_id_os")
             val result = JsonPatcher.applyClockStudioConfig(rawBefore, config)
             if (result.isFailure) {
-                _messages.tryEmit("Clock Studio failed: ${result.exceptionOrNull()?.message}")
+                showToast("Clock Studio failed: ${result.exceptionOrNull()?.message}", isError = true)
                 return@launch
             }
             val patched = result.getOrThrow()
@@ -244,9 +266,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val ok = shizuku.putSetting("secure", "lock_screen_theme_id_os", patched)
             if (ok) {
                 updateLocalSnapshot("secure", "lock_screen_theme_id_os", patched)
-                _messages.tryEmit("Applied ${config.layout.label} (${config.opacityPercent}% glass). Lock screen to preview!")
+                showToast("Applied ${config.layout.label} (${config.opacityPercent}% glass)")
             } else {
-                _messages.tryEmit("Failed writing lock_screen_theme_id_os")
+                showToast("Failed writing lock_screen_theme_id_os", isError = true)
             }
         }
     }
@@ -257,14 +279,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if (entry != null) {
                 revertBackup(entry)
             } else {
-                _messages.tryEmit("No Clock Studio backup found yet.")
+                showToast("No Clock Studio backup found.")
             }
         }
     }
 
-    fun applyAnimationPreset(preset: AnimationPreset) {
+    fun applyAnimationPreset(preset: AnimationPreset, silent: Boolean = false) {
         if (!shizuku.isConnected) {
-            _messages.tryEmit("Shizuku is not connected.")
+            if (!silent) showToast("Shizuku is not connected.", isError = true)
             return
         }
         viewModelScope.launch {
@@ -290,36 +312,43 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 shizuku.putSetting("global", k, preset.scale)
                 updateLocalSnapshot("global", k, preset.scale)
             }
-            _messages.tryEmit("Applied ${preset.label} animation preset (${preset.scale}x).")
+            if (!silent) showToast("${preset.label} animations applied (${preset.scale}x)")
         }
     }
 
     fun applyQuickPreset(name: String) {
         if (!shizuku.isConnected) {
-            _messages.tryEmit("Connect Shizuku first to run presets.")
+            showToast("Connect Shizuku first to run presets.", isError = true)
             return
         }
         when (name) {
             "visual" -> {
-                applyAnimationPreset(AnimationPreset.FLUID)
-                uiState.value.features
-                    .filter {
-                        it.definition.id in setOf(
-                            "window_blurs",
-                            "reduce_transparency",
-                            "realtime_blur_state",
-                            "motion_blur_state",
-                            "enter_exit_app_realtime_blur",
-                            "launcher_widget_blur"
-                        )
-                    }
-                    .forEach { toggleFeature(it, true) }
+                applyAnimationPreset(AnimationPreset.FLUID, silent = true)
+                val targets = uiState.value.features.filter {
+                    it.definition.id in setOf(
+                        "window_blurs",
+                        "reduce_transparency",
+                        "realtime_blur_state",
+                        "motion_blur_state",
+                        "enter_exit_app_realtime_blur",
+                        "clock_seconds"
+                    )
+                }
+                targets.forEach { toggleFeature(it, true, silent = true) }
+                showToast("Visual preset applied (${targets.size} flags + 1.0x)")
             }
             "snappy" -> {
-                applyAnimationPreset(AnimationPreset.SNAPPY)
-                uiState.value.features
-                    .filter { it.definition.id in setOf("window_blurs", "reduce_transparency", "unlock_enter_launcher_anim", "predictive_back_anim") }
-                    .forEach { toggleFeature(it, true) }
+                applyAnimationPreset(AnimationPreset.SNAPPY, silent = true)
+                val targets = uiState.value.features.filter {
+                    it.definition.id in setOf(
+                        "window_blurs",
+                        "reduce_transparency",
+                        "unlock_enter_launcher_anim",
+                        "predictive_back_anim"
+                    )
+                }
+                targets.forEach { toggleFeature(it, true, silent = true) }
+                showToast("Snappy preset applied (${targets.size} flags + 0.5x)")
             }
             "stock" -> revertAll()
         }
@@ -327,7 +356,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun revertBackup(entry: BackupEntry) {
         if (!shizuku.isConnected) {
-            _messages.tryEmit("Shizuku is not connected.")
+            showToast("Shizuku is not connected.", isError = true)
             return
         }
         viewModelScope.launch {
@@ -339,9 +368,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if (ok) {
                 vaultRepo.removeBackup(entry.featureId)
                 updateLocalSnapshot(entry.namespace, entry.key, entry.previousValue)
-                _messages.tryEmit("Reverted ${entry.title}.")
+                showToast("Reverted ${entry.title}")
             } else {
-                _messages.tryEmit("Failed reverting ${entry.title}.")
+                showToast("Failed reverting ${entry.title}", isError = true)
             }
         }
     }
@@ -355,7 +384,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun revertAll() {
         if (!shizuku.isConnected) {
-            _messages.tryEmit("Shizuku is not connected.")
+            showToast("Shizuku is not connected.", isError = true)
             return
         }
         viewModelScope.launch {
@@ -369,7 +398,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 updateLocalSnapshot(entry.namespace, entry.key, entry.previousValue)
             }
             vaultRepo.clearAllBackups()
-            _messages.tryEmit("Reverted ${entries.size} setting(s) back to stock.")
+            showToast("Restored ${entries.size} setting(s) to stock")
         }
     }
 

@@ -80,7 +80,7 @@
       "rebootRequired": true,
       "risk": "LOW",
       "requireKeyExists": true,
-      "note": "PD2445F_EX A/B tested over same wallpaper: value persists (1), no extra visual difference vs 0 on Tier 3."
+      "note": "PD2445F_EX A/B tested over same wallpaper: value persists (1), no extra visual difference vs 0 on Tier 3. Silent write (no SystemUI force-stop, keeps live wallpaper safe)."
     },
     {
       "id": "motion_blur_state",
@@ -131,7 +131,7 @@
       "rebootRequired": true,
       "risk": "LOW",
       "requireKeyExists": true,
-      "note": "PD2445F_EX tested: OS resets to 0 after reboot; opaque dark widgets unaffected. Reboot instead of force-stopping launcher to protect your wallpaper."
+      "note": "PD2445F_EX tested: OS resets to 0 after reboot; opaque dark widgets unaffected. Silent write (never force-stops Launcher)."
     },
     {
       "id": "launcher_folder_blur_style",
@@ -148,7 +148,7 @@
       "rebootRequired": false,
       "risk": "LOW",
       "requireKeyExists": true,
-      "note": "Opened folders render smooth frosted blur; dock pill remains flat translucent on Tier 3. No auto-reload so your wallpaper stays untouched."
+      "note": "Opened folders render smooth frosted blur; dock pill remains flat translucent on Tier 3. Reboot or reopen folder to see changes."
     },
     {
       "id": "lockscreen_glass_clock",

@@ -1,6 +1,9 @@
 package com.shibmagit.origintoggle.feature.home
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,27 +17,33 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Smartphone
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.shibmagit.origintoggle.R
 import com.shibmagit.origintoggle.core.designsystem.LocalStyleTokens
-import com.shibmagit.origintoggle.core.designsystem.PrimaryButton
-import com.shibmagit.origintoggle.core.designsystem.ScreenTitleHeader
 import com.shibmagit.origintoggle.core.designsystem.SectionHeader
-import com.shibmagit.origintoggle.core.designsystem.StatTile
 import com.shibmagit.origintoggle.core.designsystem.StyledBadge
 import com.shibmagit.origintoggle.core.designsystem.StyledCard
 import com.shibmagit.origintoggle.core.model.CapabilityStatus
@@ -64,140 +73,169 @@ fun HomeScreen(
     val lockedCount = features.count { it.status == CapabilityStatus.LOCKED }
     val pendingRebootCount = vaultItems.count { it.persistence == PersistenceStatus.PENDING_REBOOT }
     val resetCount = vaultItems.count { it.persistence == PersistenceStatus.RESET_BY_OS }
+    val connected = shizukuState is ShizukuState.Connected
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 110.dp),
-        verticalArrangement = Arrangement.spacedBy(t.sectionSpacing)
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 128.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        // Brand Header + integrated Shizuku Status Pill
         item {
-            ScreenTitleHeader(
-                title = "OriginToggle",
-                subtitle = "Probe-first feature lab · ${t.style.displayName}",
-                badge = when (shizukuState) {
-                    is ShizukuState.Connected -> "SHIZUKU OK"
-                    else -> "READ ONLY"
-                }
-            )
-        }
-
-        // Shizuku Connection Card
-        item {
-            val connected = shizukuState is ShizukuState.Connected
-            StyledCard(tinted = connected) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(11.dp)
-                                .clip(CircleShape)
-                                .background(if (connected) t.success else t.warning)
-                        )
-                        Column {
-                            Text(
-                                text = when (shizukuState) {
-                                    is ShizukuState.Connected -> "Shizuku Shell Connected"
-                                    ShizukuState.NotInstalled -> "Shizuku Not Installed"
-                                    ShizukuState.NotRunning -> "Shizuku Not Running"
-                                    ShizukuState.PermissionRequired -> "Permission Needed"
-                                    ShizukuState.Binding -> "Binding Shell Service…"
-                                    ShizukuState.Checking -> "Checking Shizuku…"
-                                    is ShizukuState.Error -> "Connection Issue"
-                                },
-                                color = t.textPrimary,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 15.sp,
-                                fontFamily = t.displayFont
-                            )
-                            Text(
-                                text = when (shizukuState) {
-                                    is ShizukuState.Connected -> "UID ${shizukuState.shellUid} · Safe backups enabled"
-                                    ShizukuState.NotInstalled -> "Install Shizuku to unlock live toggles"
-                                    ShizukuState.NotRunning -> "Start via Wireless Debugging, then refresh"
-                                    ShizukuState.PermissionRequired -> "Grant shell access to read & toggle flags"
-                                    is ShizukuState.Error -> shizukuState.message
-                                    else -> "Probing privilege bridge…"
-                                },
-                                color = t.textSecondary,
-                                fontSize = 12.sp,
-                                fontFamily = if (t.style == UiStyle.NOTHING_OS) t.monoFont else t.displayFont
-                            )
-                        }
-                    }
-                    when (shizukuState) {
-                        is ShizukuState.Connected -> PrimaryButton(
-                            text = if (isProbing) "…" else "Probe",
-                            onClick = onRefreshProbe,
-                            outlined = true
-                        )
-                        ShizukuState.PermissionRequired -> PrimaryButton(
-                            text = "Grant",
-                            onClick = onRequestShizuku
-                        )
-                        else -> PrimaryButton(
-                            text = "Retry",
-                            onClick = onRefreshProbe,
-                            outlined = true
-                        )
-                    }
-                }
-            }
-        }
-
-        // Device Identity Card
-        item {
-            StyledCard {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 2.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .background(t.surfaceTinted),
-                        contentAlignment = Alignment.Center
+                            .size(38.dp)
+                            .clip(RoundedCornerShape(11.dp))
+                            .border(0.75.dp, t.border, RoundedCornerShape(11.dp))
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Smartphone,
-                            contentDescription = null,
-                            tint = t.primary
+                        Image(
+                            painter = painterResource(id = R.drawable.ic_launcher_art),
+                            contentDescription = "OriginToggle",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .graphicsLayer(scaleX = 1.24f, scaleY = 1.24f)
                         )
                     }
-                    Column(modifier = Modifier.weight(1f)) {
+                    Column {
                         Text(
-                            text = profile.model,
+                            text = if (t.useUppercaseLabels) "ORIGINTOGGLE" else "OriginToggle",
                             color = t.textPrimary,
-                            fontSize = 17.sp,
+                            fontSize = 20.sp,
                             fontWeight = FontWeight.Bold,
                             fontFamily = t.displayFont
                         )
                         Text(
-                            text = "${profile.osDisplay} · Android ${profile.androidVersion}" +
-                                if (profile.deviceName.isNotBlank()) " · ${profile.deviceName}" else "",
-                            color = t.textSecondary,
-                            fontSize = 12.sp,
-                            fontFamily = t.monoFont
+                            text = "${t.style.displayName} theme",
+                            color = t.textMuted,
+                            fontSize = 11.sp,
+                            fontFamily = if (t.style == UiStyle.NOTHING_OS) t.monoFont else t.displayFont
                         )
                     }
                 }
-                Spacer(Modifier.height(12.dp))
+
+                // Compact interactive Shizuku Pill
+                val pillColor = if (connected) t.success else t.warning
+                Row(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(pillColor.copy(alpha = 0.16f))
+                        .border(1.dp, pillColor.copy(alpha = 0.45f), CircleShape)
+                        .clickable {
+                            when (shizukuState) {
+                                ShizukuState.PermissionRequired -> onRequestShizuku()
+                                else -> onRefreshProbe()
+                            }
+                        }
+                        .padding(horizontal = 11.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(7.dp)
+                            .clip(CircleShape)
+                            .background(pillColor)
+                    )
+                    Text(
+                        text = when (shizukuState) {
+                            is ShizukuState.Connected -> if (isProbing) "PROBING" else "SHIZUKU"
+                            ShizukuState.PermissionRequired -> "GRANT"
+                            ShizukuState.NotRunning -> "START"
+                            ShizukuState.NotInstalled -> "MISSING"
+                            else -> "WAIT"
+                        },
+                        color = pillColor,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = t.monoFont
+                    )
+                }
+            }
+        }
+
+        // Combined Device Hero Card (clean & compact!)
+        item {
+            StyledCard(tinted = connected, padding = 15.dp) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    StyledBadge(text = "Tier ${profile.tierLevel}", color = if (profile.tierLevel == "3") t.warning else t.primary)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(11.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(t.primary.copy(alpha = 0.18f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Rounded.Smartphone, contentDescription = null, tint = t.primary, modifier = Modifier.size(21.dp))
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = profile.model,
+                                color = t.textPrimary,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = t.displayFont,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "${profile.osDisplay} · Android ${profile.androidVersion}",
+                                color = t.textSecondary,
+                                fontSize = 12.sp,
+                                fontFamily = t.displayFont,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(t.surface)
+                            .border(1.dp, t.border, CircleShape)
+                            .clickable(onClick = onRefreshProbe),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Refresh,
+                            contentDescription = "Re-probe device",
+                            tint = t.textPrimary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+                Spacer(Modifier.height(11.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    StyledBadge(
+                        text = "Tier ${profile.tierLevel}",
+                        color = if (profile.tierLevel == "3") t.warning else t.primary
+                    )
                     StyledBadge(text = profile.panelType, color = t.accentSecondary)
                     StyledBadge(
-                        text = if (profile.sfSupportsBlur) "SF Blur ON" else "No SF Blur",
+                        text = if (profile.sfSupportsBlur) "SF Blur" else "No Blur",
                         color = if (profile.sfSupportsBlur) t.success else t.textMuted
                     )
                 }
@@ -206,27 +244,27 @@ fun HomeScreen(
                     Text(
                         text = profile.buildDisplay,
                         color = t.textMuted,
-                        fontSize = 11.sp,
-                        fontFamily = t.monoFont
+                        fontSize = 10.sp,
+                        fontFamily = t.monoFont,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
         }
 
-        // Status Counters
+        // Single Clean 4-Column Stat Strip (all visible above the fold!)
         item {
-            SectionHeader(title = "Capability Summary", trailing = "${features.size} rules")
-        }
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    StatTile(label = "Active", value = activeCount.toString(), accent = t.success, modifier = Modifier.weight(1f))
-                    StatTile(label = "Available", value = readyCount.toString(), accent = t.primary, modifier = Modifier.weight(1f))
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    StatTile(label = "Pending Reboot", value = pendingRebootCount.toString(), accent = t.warning, modifier = Modifier.weight(1f))
-                    StatTile(
-                        label = if (resetCount > 0) "Reset by OS" else "Locked",
+            StyledCard(padding = 12.dp) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    CompactMetric("Active", activeCount.toString(), t.success, Modifier.weight(1f))
+                    CompactMetric("Ready", readyCount.toString(), t.primary, Modifier.weight(1f))
+                    CompactMetric("Pending", pendingRebootCount.toString(), t.warning, Modifier.weight(1f))
+                    CompactMetric(
+                        label = if (resetCount > 0) "Reset" else "Locked",
                         value = (if (resetCount > 0) resetCount else lockedCount).toString(),
                         accent = if (resetCount > 0) t.danger else t.textMuted,
                         modifier = Modifier.weight(1f)
@@ -235,85 +273,118 @@ fun HomeScreen(
             }
         }
 
-        // Quick Presets
+        // Quick Presets (now fully visible above the fold!)
         item {
-            SectionHeader(title = "Quick Presets", trailing = "Backed up first")
+            SectionHeader(title = "Quick Presets", trailing = "Silent · Backed up")
         }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PresetCard(
-                    title = "Visual",
-                    subtitle = "Blur + 1.0x",
-                    icon = Icons.Rounded.AutoAwesome,
-                    onClick = { onApplyPreset("visual") },
-                    modifier = Modifier.weight(1f)
-                )
-                PresetCard(
-                    title = "Snappy",
-                    subtitle = "Blur + 0.5x",
-                    icon = Icons.Rounded.Bolt,
-                    onClick = { onApplyPreset("snappy") },
-                    modifier = Modifier.weight(1f)
-                )
-                PresetCard(
-                    title = "Stock",
-                    subtitle = "Revert all",
-                    icon = Icons.Rounded.Restore,
-                    onClick = { onApplyPreset("stock") },
-                    modifier = Modifier.weight(1f)
-                )
+            Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                PresetCard("Visual", "1.0x Fluid", Icons.Rounded.AutoAwesome, { onApplyPreset("visual") }, Modifier.weight(1f))
+                PresetCard("Snappy", "0.5x Fast", Icons.Rounded.Bolt, { onApplyPreset("snappy") }, Modifier.weight(1f))
+                PresetCard("Stock", "Revert all", Icons.Rounded.Restore, { onApplyPreset("stock") }, Modifier.weight(1f))
             }
         }
 
-        // RMS Warning Banner if throttled
+        // Featured Verified Shortcut
+        item {
+            StyledCard(onClick = { onOpenTab(NavTab.TWEAKS) }, padding = 14.dp) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(t.success.copy(alpha = 0.16f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Rounded.Tune, contentDescription = null, tint = t.success, modifier = Modifier.size(20.dp))
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Liquid-Glass Clock Studio",
+                            color = t.textPrimary,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = t.displayFont
+                        )
+                        Text(
+                            text = "Verified s7 / s8 / s9 translucent lock clocks",
+                            color = t.textSecondary,
+                            fontSize = 12.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = t.textMuted)
+                }
+            }
+        }
+
+        // Conditional RMS Throttle Warning
         if (profile.rmsThrottledFps == "60" && profile.minRefreshRateSetting.startsWith("120")) {
             item {
-                StyledCard(onClick = { onOpenTab(NavTab.INSPECTOR) }) {
+                StyledCard(onClick = { onOpenTab(NavTab.INSPECTOR) }, padding = 13.dp) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = null, tint = t.warning)
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "60 Hz App Throttle Detected",
-                                color = t.textPrimary,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 14.sp,
-                                fontFamily = t.displayFont
-                            )
-                            Text(
-                                text = "Vivo RMS clamped ${profile.rmsThrottledApp.ifBlank { "last app" }} to 60 Hz even though 120 Hz is enabled.",
-                                color = t.textSecondary,
-                                fontSize = 12.sp
-                            )
-                        }
+                        Icon(Icons.Rounded.Refresh, contentDescription = null, tint = t.warning, modifier = Modifier.size(18.dp))
+                        Text(
+                            text = "RMS clamped ${profile.rmsThrottledApp.substringAfterLast('.').ifBlank { "app" }} to 60 Hz",
+                            color = t.textSecondary,
+                            fontSize = 12.sp,
+                            modifier = Modifier.weight(1f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = t.textMuted, modifier = Modifier.size(18.dp))
                     }
                 }
             }
         }
+    }
+}
 
-        // Tier Note
-        if (profile.isOriginOs && profile.tierLevel == "3") {
-            item {
-                StyledCard {
-                    Text(
-                        text = if (t.useUppercaseLabels) "TIER 3 REALITY CHECK" else "Tier 3 Reality Check",
-                        color = t.warning,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = t.monoFont
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = "Your firmware marks ro.system.vivo.tierlevel=3 (read-only without root). " +
-                            "OriginToggle safely unlocks every database flag your ROM still honors and flags any that reset after reboot in Vault.",
-                        color = t.textSecondary,
-                        fontSize = 12.sp,
-                        lineHeight = 17.sp
-                    )
-                }
-            }
+@Composable
+private fun CompactMetric(
+    label: String,
+    value: String,
+    accent: Color,
+    modifier: Modifier = Modifier
+) {
+    val t = LocalStyleTokens.current
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        Text(
+            text = value,
+            color = t.textPrimary,
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = t.displayFont
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(5.dp)
+                    .clip(CircleShape)
+                    .background(accent)
+            )
+            Text(
+                text = if (t.useUppercaseLabels) label.uppercase() else label,
+                color = t.textMuted,
+                fontSize = 10.sp,
+                fontFamily = if (t.style == UiStyle.NOTHING_OS) t.monoFont else t.displayFont,
+                maxLines = 1
+            )
         }
     }
 }
@@ -328,20 +399,22 @@ private fun PresetCard(
 ) {
     val t = LocalStyleTokens.current
     StyledCard(modifier = modifier, onClick = onClick, padding = 12.dp) {
-        Icon(icon, contentDescription = title, tint = t.primary, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.height(8.dp))
+        Icon(icon, contentDescription = title, tint = t.primary, modifier = Modifier.size(19.dp))
+        Spacer(Modifier.height(7.dp))
         Text(
             text = if (t.useUppercaseLabels) title.uppercase() else title,
             color = t.textPrimary,
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold,
-            fontFamily = t.displayFont
+            fontFamily = t.displayFont,
+            maxLines = 1
         )
         Text(
             text = subtitle,
             color = t.textMuted,
-            fontSize = 11.sp,
-            fontFamily = t.monoFont
+            fontSize = 10.sp,
+            fontFamily = t.monoFont,
+            maxLines = 1
         )
     }
 }

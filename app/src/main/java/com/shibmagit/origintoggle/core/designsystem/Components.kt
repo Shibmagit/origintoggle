@@ -30,6 +30,7 @@ import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.Palette
@@ -392,17 +393,28 @@ fun StyledBottomBar(
     Box(
         modifier = Modifier
             .fillMaxWidth()
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color.Transparent, t.background.copy(alpha = 0.92f), t.background)
+                )
+            )
             .navigationBarsPadding()
-            .padding(horizontal = 14.dp, vertical = 10.dp)
+            .padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 10.dp)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(shape)
-                .background(t.surfaceElevated.copy(alpha = if (t.useGlassHighlight) 0.92f else 0.98f))
+                .background(
+                    when (t.style) {
+                        UiStyle.NOTHING_OS -> t.surface
+                        UiStyle.ORIGIN_OS -> t.surfaceElevated.copy(alpha = 0.97f)
+                        else -> t.surfaceElevated
+                    }
+                )
                 .border(
-                    width = if (t.borderWidth > 0.dp) t.borderWidth else 0.75.dp,
-                    color = if (t.useGlassHighlight) t.borderHighlight else t.border.copy(alpha = 0.6f),
+                    width = if (t.borderWidth > 0.dp) t.borderWidth else 1.dp,
+                    color = if (t.useGlassHighlight) t.borderHighlight.copy(alpha = 0.55f) else t.border.copy(alpha = 0.85f),
                     shape = shape
                 )
                 .padding(horizontal = 6.dp, vertical = 6.dp),
@@ -543,4 +555,50 @@ fun MiniPillDivider() {
             .clip(CircleShape)
             .background(t.border)
     )
+}
+
+@Composable
+fun FloatingToastPill(
+    text: String,
+    isError: Boolean,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val t = LocalStyleTokens.current
+    val accent = if (isError) t.danger else t.success
+    val shape = RoundedCornerShape(999.dp)
+    Row(
+        modifier = modifier
+            .padding(horizontal = 16.dp)
+            .clip(shape)
+            .background(t.surfaceElevated)
+            .border(1.dp, accent.copy(alpha = 0.55f), shape)
+            .clickable(onClick = onDismiss)
+            .padding(start = 14.dp, end = 10.dp, top = 9.dp, bottom = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(7.dp)
+                .clip(CircleShape)
+                .background(accent)
+        )
+        Text(
+            text = text,
+            color = t.textPrimary,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            fontFamily = if (t.style == UiStyle.NOTHING_OS) t.monoFont else t.displayFont,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false)
+        )
+        Icon(
+            imageVector = Icons.Rounded.Close,
+            contentDescription = "Dismiss",
+            tint = t.textMuted,
+            modifier = Modifier.size(16.dp)
+        )
+    }
 }

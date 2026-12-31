@@ -80,7 +80,6 @@
       "rebootRequired": true,
       "risk": "LOW",
       "requireKeyExists": true,
-      "reloadPackage": "com.android.systemui",
       "note": "PD2445F_EX A/B tested over same wallpaper: value persists (1), no extra visual difference vs 0 on Tier 3."
     },
     {
@@ -132,8 +131,7 @@
       "rebootRequired": true,
       "risk": "LOW",
       "requireKeyExists": true,
-      "reloadPackage": "com.android.launcher3",
-      "note": "PD2445F_EX tested: OS resets to 0 after reboot; opaque dark widgets unaffected."
+      "note": "PD2445F_EX tested: OS resets to 0 after reboot; opaque dark widgets unaffected. Reboot instead of force-stopping launcher to protect your wallpaper."
     },
     {
       "id": "launcher_folder_blur_style",
@@ -150,8 +148,7 @@
       "rebootRequired": false,
       "risk": "LOW",
       "requireKeyExists": true,
-      "reloadPackage": "com.android.launcher3",
-      "note": "Opened folders render smooth frosted blur; dock pill remains flat translucent on Tier 3."
+      "note": "Opened folders render smooth frosted blur; dock pill remains flat translucent on Tier 3. No auto-reload so your wallpaper stays untouched."
     },
     {
       "id": "lockscreen_glass_clock",

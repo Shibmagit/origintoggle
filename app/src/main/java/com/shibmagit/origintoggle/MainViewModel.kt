@@ -207,8 +207,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             if (ok) {
                 updateLocalSnapshot(def.namespace, def.key, targetValue)
-                def.reloadPackage?.let { pkg -> shizuku.reloadPackage(pkg) }
-                val suffix = if (def.rebootRequired) " (reboot to verify)" else ""
+                val suffix = if (def.rebootRequired) " (reboot to apply)" else ""
                 _messages.tryEmit("${def.title}: ${if (enable) "ON" else "OFF"}$suffix")
             } else {
                 _messages.tryEmit("Failed writing ${def.namespace}.${def.key}")

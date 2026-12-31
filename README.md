@@ -4,7 +4,7 @@ A **no-root, Shizuku-powered** Android feature unlocker and tweak lab for Vivo/i
 
 Instead of blindly writing hardcoded keys that break or reset across models, **OriginToggle probes your phone first**, exposes honest capability badges (`Ready`, `Experimental`, `Active`, `Verified`, `Locked`), snapshots exact original values before every write, and verifies after reboot which tweaks your firmware actually keeps.
 
-> **Status:** `v0.3.0-beta.1` (CI test artifact only). No public GitHub Release will be published until real-device testing and final polish are complete.
+> **Latest Release:** [`v1.0.0`](https://github.com/Shibmagit/origintoggle/releases/latest) — persistently signed APK upgrades cleanly over `v0.4.0-beta.1+` with zero package conflicts.
 
 ## What You Can Do
 
@@ -44,9 +44,9 @@ Includes 4 switchable themes (`OriginOS`, `Material 3`, `Pixel OS`, `Nothing OS`
 - **DataStore Preferences**, **Kotlinx Serialization**, **Coroutines & Flow**
 
 ## Install (No PC Required)
-1. Open the **Actions** tab → latest green **Build Debug APK (No Release)** run.
-2. Download the **`OriginToggle-debug-apk`** artifact, unzip, and install `app-debug.apk`.
-3. Start **Shizuku** via Wireless Debugging, open **OriginToggle**, tap **Shizuku / Grant**, then probe.
+1. Download `app-release.apk` from the [**latest GitHub Release**](https://github.com/Shibmagit/origintoggle/releases/latest) and install it.
+2. Start **Shizuku** via Wireless Debugging.
+3. Open **OriginToggle**, tap **Grant** (Shizuku pill at top right), and run a device probe.
 
 ## Disclaimer
 Non-root settings changes only. Read-only `ro.*` properties (such as `ro.system.vivo.tierlevel`) and hardware-locked features cannot be bypassed without root/unlocked bootloader. Always review toggles tagged `Experimental` or `Medium`.

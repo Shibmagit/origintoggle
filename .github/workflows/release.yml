@@ -51,17 +51,41 @@ jobs:
             echo "ORIGINTOGGLE_KEYSTORE_PATH=$RUNNER_TEMP/origintoggle-release.p12" >> "$GITHUB_ENV"
           fi
 
-      - name: Test & Build Signed APK
+      - name: Test & Build Signed Release APK
         env:
           ORIGINTOGGLE_STORE_PASSWORD: ${{ secrets.ORIGINTOGGLE_STORE_PASSWORD }}
           ORIGINTOGGLE_KEY_ALIAS: ${{ secrets.ORIGINTOGGLE_KEY_ALIAS }}
           ORIGINTOGGLE_KEY_PASSWORD: ${{ secrets.ORIGINTOGGLE_KEY_PASSWORD }}
         run: gradle testDebugUnitTest assembleRelease --stacktrace
 
+      - name: Verify Release APK Signature Fingerprint
+        run: |
+          APKSIGNER="$(find "${ANDROID_HOME}/build-tools" -name apksigner | sort -V | tail -n 1)"
+          "$APKSIGNER" verify --print-certs app/build/outputs/apk/release/*.apk | grep -E "Signer #1|SHA-256"
+
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          cat > "$RUNNER_TEMP/release_notes.md" <<'NOTES'
+          ## OriginToggle ${{ inputs.tag }}
+
+          First public release of **OriginToggle** — a no-root, Shizuku-powered feature unlocker and tweak lab for Vivo/iQOO OriginOS and Android 12–16 devices.
+
+          ### Highlights
+          - **Probe-first capability engine** with honest badges (`Ready`, `Experimental`, `Active`, `Verified`, `Locked`)
+          - **Liquid-Glass Lock Screen Clock Studio** (`s7-4x4`, `s8-2x5`, `s9-2x5`, live `#AARRGGBB` opacity slider, separate hour/minute colors, preserves AI Depth & `wallpaper_apply_info_lock`)
+          - **Instant optimistic toggles** with typed integer `content insert --bind value:i:` writes (verified live for `clock_seconds`) and silent writes that never force-stop SystemUI or reset live wallpapers
+          - **Dynamic SuperX capsule discovery** (`superx_notification_*`) & Origin Island toggles
+          - **Live Inspector** (Vivo RMS 60 Hz throttle detector, display Hz modes, SurfaceFlinger blur, bypass charging, 4D game vibration)
+          - **Safety Vault** (exact pre-write backups including `UNSET` deletion, reboot-persistence verifier, 1-tap revert, and privacy-redacted report export)
+          - **Persistent signing key** (`SHA-256: 62:59:AD:55:9F:2D:49:A8:EE:45:76:7B:DF:71:56:B2:9A:9F:78:34:19:01:D0:C5:56:AD:46:CE:47:D7:09:A3`) — upgrades cleanly over `v0.4.0-beta.1` with zero conflicts
+
+          ### Install
+          1. Download and install `app-release.apk` below.
+          2. Start **Shizuku** via Wireless Debugging.
+          3. Open **OriginToggle**, tap **Grant**, and probe your device.
+          NOTES
           gh release create "${{ inputs.tag }}" app/build/outputs/apk/release/*.apk \
             --title "${{ inputs.title }}" \
-            --notes "Persistently signed build of OriginToggle (${{ inputs.tag }})."
+            --notes-file "$RUNNER_TEMP/release_notes.md"

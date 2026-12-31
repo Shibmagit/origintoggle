@@ -151,7 +151,7 @@ fun StyledSwitch(
             t.style == UiStyle.NOTHING_OS -> Color.Transparent
             else -> t.surfaceElevated
         },
-        animationSpec = spring(stiffness = t.springStiffness, dampingRatio = t.springDamping),
+        animationSpec = spring(stiffness = 780f, dampingRatio = 0.88f),
         label = "trackColor"
     )
     val thumbColor by animateColorAsState(
@@ -162,11 +162,12 @@ fun StyledSwitch(
             t.style == UiStyle.NOTHING_OS -> t.textPrimary
             else -> t.textSecondary
         },
+        animationSpec = spring(stiffness = 780f, dampingRatio = 0.88f),
         label = "thumbColor"
     )
     val thumbOffset by animateDpAsState(
         targetValue = if (checked) trackW - thumbSize - pad else pad,
-        animationSpec = spring(stiffness = t.springStiffness, dampingRatio = t.springDamping),
+        animationSpec = spring(stiffness = 780f, dampingRatio = 0.84f),
         label = "thumbOffset"
     )
     val borderColor = if (t.style == UiStyle.NOTHING_OS) {

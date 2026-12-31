@@ -13,12 +13,34 @@ android {
         applicationId = "com.shibmagit.origintoggle"
         minSdk = 29
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.3.0-beta.1"
+        versionCode = 4
+        versionName = "0.4.0-beta.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true
+        }
+    }
+
+    val keystorePath = System.getenv("ORIGINTOGGLE_KEYSTORE_PATH")
+    val keystorePass = System.getenv("ORIGINTOGGLE_STORE_PASSWORD")
+    val keyAliasEnv = System.getenv("ORIGINTOGGLE_KEY_ALIAS")
+    val keyPassEnv = System.getenv("ORIGINTOGGLE_KEY_PASSWORD")
+    val hasPersistentSigning = !keystorePath.isNullOrBlank() &&
+        file(keystorePath).exists() &&
+        !keystorePass.isNullOrBlank() &&
+        !keyAliasEnv.isNullOrBlank() &&
+        !keyPassEnv.isNullOrBlank()
+
+    signingConfigs {
+        if (hasPersistentSigning) {
+            create("persistent") {
+                storeFile = file(keystorePath!!)
+                storeType = "PKCS12"
+                storePassword = keystorePass
+                keyAlias = keyAliasEnv
+                keyPassword = keyPassEnv
+            }
         }
     }
 
@@ -30,10 +52,16 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            if (hasPersistentSigning) {
+                signingConfig = signingConfigs.getByName("persistent")
+            }
         }
         debug {
-            applicationIdSuffix = ".debug"
-            versionNameSuffix = "-debug"
+            // Keep identical applicationId and persistent signing key so beta and release
+            // builds always upgrade in-place with zero package conflict.
+            if (hasPersistentSigning) {
+                signingConfig = signingConfigs.getByName("persistent")
+            }
         }
     }
 

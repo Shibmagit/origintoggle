@@ -186,9 +186,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if (!silent) showToast("Shizuku is not connected.", isError = true)
             return
         }
+        val def = state.definition
+        val cachedBefore = _snapshot.value.valueOf(def.namespace, def.key)
+
+        // Optimistic UI flip (0 ms lag!) for standard setting toggles
+        val optimisticTarget = if (def.kind == FeatureKind.SETTING) {
+            if (enable) def.onValue else def.offValue
+        } else {
+            null
+        }
+        if (optimisticTarget != null) {
+            updateLocalSnapshot(def.namespace, def.key, optimisticTarget)
+        }
+
         viewModelScope.launch {
-            val def = state.definition
-            val rawBefore = shizuku.getSetting(def.namespace, def.key)
+            val rawBefore = if (def.kind == FeatureKind.JSON_GLASS_PATCH) {
+                shizuku.getSetting(def.namespace, def.key)
+            } else {
+                cachedBefore
+            }
 
             val targetValue = if (def.kind == FeatureKind.JSON_GLASS_PATCH) {
                 val result = JsonPatcher.patchGlass(rawBefore, enable)
@@ -196,24 +212,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     if (!silent) showToast("Glass patch skipped: ${result.exceptionOrNull()?.message}", isError = true)
                     return@launch
                 }
-                result.getOrThrow().patchedJson
+                val patched = result.getOrThrow().patchedJson
+                updateLocalSnapshot(def.namespace, def.key, patched)
+                patched
             } else {
-                if (enable) def.onValue else def.offValue
+                optimisticTarget!!
             }
-
-            vaultRepo.recordBackupIfAbsentAndUpdateTarget(
-                BackupEntry(
-                    featureId = def.id,
-                    title = def.title,
-                    namespace = def.namespace,
-                    key = def.key,
-                    previousValue = rawBefore,
-                    targetValue = targetValue,
-                    timestampMs = System.currentTimeMillis(),
-                    rebootRequired = def.rebootRequired,
-                    kind = def.kind
-                )
-            )
 
             val ok = if (def.valueType == "int" && def.kind == FeatureKind.SETTING) {
                 val intVal = targetValue.toIntOrNull()
@@ -225,14 +229,31 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             } else {
                 shizuku.putSetting(def.namespace, def.key, targetValue)
             }
+
             if (ok) {
-                updateLocalSnapshot(def.namespace, def.key, targetValue)
+                vaultRepo.recordBackupIfAbsentAndUpdateTarget(
+                    BackupEntry(
+                        featureId = def.id,
+                        title = def.title,
+                        namespace = def.namespace,
+                        key = def.key,
+                        previousValue = rawBefore,
+                        targetValue = targetValue,
+                        timestampMs = System.currentTimeMillis(),
+                        rebootRequired = def.rebootRequired,
+                        kind = def.kind
+                    )
+                )
                 if (!silent) {
                     val suffix = if (def.rebootRequired) " · reboot to verify" else ""
                     showToast("${def.title}: ${if (enable) "ON" else "OFF"}$suffix")
                 }
-            } else if (!silent) {
-                showToast("Failed writing ${def.namespace}.${def.key}", isError = true)
+            } else {
+                // Roll back optimistic state immediately on write failure
+                updateLocalSnapshot(def.namespace, def.key, rawBefore)
+                if (!silent) {
+                    showToast("Failed writing ${def.namespace}.${def.key}", isError = true)
+                }
             }
         }
     }
@@ -289,14 +310,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if (!silent) showToast("Shizuku is not connected.", isError = true)
             return
         }
+        val keys = listOf(
+            "window_animation_scale",
+            "transition_animation_scale",
+            "animator_duration_scale"
+        )
+        val cached = keys.associateWith { _snapshot.value.valueOf("global", it) }
+        keys.forEach { k -> updateLocalSnapshot("global", k, preset.scale) }
+        if (!silent) showToast("${preset.label} animations applied (${preset.scale}x)")
+
         viewModelScope.launch {
-            val keys = listOf(
-                "window_animation_scale",
-                "transition_animation_scale",
-                "animator_duration_scale"
-            )
             keys.forEach { k ->
-                val prev = shizuku.getSetting("global", k)
+                val prev = cached[k]
                 vaultRepo.recordBackupIfAbsentAndUpdateTarget(
                     BackupEntry(
                         featureId = "anim_$k",
@@ -310,9 +335,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     )
                 )
                 shizuku.putSetting("global", k, preset.scale)
-                updateLocalSnapshot("global", k, preset.scale)
             }
-            if (!silent) showToast("${preset.label} animations applied (${preset.scale}x)")
         }
     }
 

@@ -36,11 +36,29 @@ jobs:
         with:
           gradle-version: '8.10.2'
 
+      - name: Restore Persistent Signing Keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.ORIGINTOGGLE_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/origintoggle-release.p12"
+            echo "ORIGINTOGGLE_KEYSTORE_PATH=$RUNNER_TEMP/origintoggle-release.p12" >> "$GITHUB_ENV"
+          fi
+
       - name: Run Unit Tests
         run: gradle testDebugUnitTest --stacktrace
 
-      - name: Build Debug APK
+      - name: Build Signed Debug APK
+        env:
+          ORIGINTOGGLE_STORE_PASSWORD: ${{ secrets.ORIGINTOGGLE_STORE_PASSWORD }}
+          ORIGINTOGGLE_KEY_ALIAS: ${{ secrets.ORIGINTOGGLE_KEY_ALIAS }}
+          ORIGINTOGGLE_KEY_PASSWORD: ${{ secrets.ORIGINTOGGLE_KEY_PASSWORD }}
         run: gradle assembleDebug --stacktrace
+
+      - name: Verify APK Signature Fingerprint
+        run: |
+          APKSIGNER="$(find "${ANDROID_HOME}/build-tools" -name apksigner | sort -V | tail -n 1)"
+          "$APKSIGNER" verify --print-certs app/build/outputs/apk/debug/*.apk | grep -E "Signer #1|SHA-256"
 
       - name: Upload Debug APK Artifact
         uses: actions/upload-artifact@v4
